@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="用六项互动练习训练视觉搜索、专注和短时记忆。">
+    <meta name="theme-color" content="#101018">
+    <title>专注力训练室</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./exercises.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">跳到训练区</a>
+    <header class="site-header">
+      <div class="top-bar">
+        <div class="brand" aria-label="Focus Lab">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>FOCUS<span class="brand-separator">/</span>LAB</span>
+        </div>
+        <nav class="site-nav" aria-label="主导航">
+          <button class="nav-button is-active" type="button" id="nav-training" aria-pressed="true">训练</button>
+          <button class="nav-button" type="button" id="nav-history" aria-pressed="false">训练记录</button>
+        </nav>
+        <span class="session-pill" id="session-pill">待开始</span>
+      </div>
+    </header>
+
+    <main class="page-width" id="main-content">
+      <section class="page-heading" aria-labelledby="page-title">
+        <div>
+          <p class="page-eyebrow">视觉<span></span>记忆<span></span>反应</p>
+          <h1 id="page-title">专注力<span>训练室</span></h1>
+          <p class="page-description">每天花六分钟，练习快速找到目标、过滤干扰和记住顺序。</p>
+        </div>
+        <div class="overview" aria-label="训练包含六项练习，有效训练时间六分钟">
+          <div class="overview-item"><div>06</div><span>项练习</span></div>
+          <div class="overview-item"><div>06<span class="overview-decimal">:00</span></div><span>训练时长</span></div>
+        </div>
+      </section>
+
+      <div class="training-view" id="training-view">
+        <section class="activity-panel" aria-labelledby="activity-title">
+          <header class="activity-header">
+            <div>
+              <p class="activity-kicker" id="activity-kicker">训练区</p>
+              <h2 id="activity-title">完整训练</h2>
+              <p class="activity-description" id="activity-description"></p>
+            </div>
+            <div class="activity-progress" id="activity-progress"></div>
+          </header>
+          <div class="activity-content" id="activity-content">
+            <div class="start-screen">
+              <div class="start-copy">
+                <h3>准备好<br>集中注意力<span>。</span></h3>
+                <p>按顺序完成六项练习，或在练习列表里选一项单练。</p>
+                <button class="primary-button" type="button" id="hero-start">开始完整训练</button>
+              </div>
+              <div class="intro-grid-wrap" aria-hidden="true">
+                <div class="intro-grid">
+                  <span class="intro-cell">17</span><span class="intro-cell">13</span><span class="intro-cell">11</span><span class="intro-cell">20</span><span class="intro-cell">3</span>
+                  <span class="intro-cell">25</span><span class="intro-cell">8</span><span class="intro-cell is-marked">2</span><span class="intro-cell">4</span><span class="intro-cell">21</span>
+                  <span class="intro-cell">16</span><span class="intro-cell">19</span><span class="intro-cell">23</span><span class="intro-cell">9</span><span class="intro-cell">7</span>
+                  <span class="intro-cell is-marked">1</span><span class="intro-cell">24</span><span class="intro-cell">10</span><span class="intro-cell">22</span><span class="intro-cell">14</span>
+                  <span class="intro-cell">5</span><span class="intro-cell">6</span><span class="intro-cell">15</span><span class="intro-cell">18</span><span class="intro-cell">12</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <footer class="activity-footer" id="activity-footer"></footer>
+        </section>
+
+        <aside class="modules-panel" aria-labelledby="modules-title">
+          <header class="modules-header">
+            <h2 id="modules-title">练习列表</h2>
+            <span>点击单练</span>
+          </header>
+          <div class="module-list" id="module-list"></div>
+        </aside>
+      </div>
+
+      <section class="history-view" id="history-view" aria-label="训练记录" hidden>
+        <div id="history-content"></div>
+      </section>
+
+      <noscript><p class="noscript-message">请启用 JavaScript 以运行训练。</p></noscript>
+
+      <footer class="site-footer">
+        <small>训练灵感来自大坝の最终兵器</small>
+        <a href="https://www.bilibili.com/video/BV1WRsB6jEHB/" target="_blank" rel="noopener noreferrer">观看 B 站原视频</a>
+      </footer>
+    </main>
+  </body>
+</html>
