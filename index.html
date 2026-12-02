@@ -3,12 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="用六项互动练习训练视觉搜索、专注和短时记忆。">
+    <meta name="description" content="在线练习瓦罗兰特预瞄、停稳首发与微调，也可选择视觉搜索与专注力训练。">
     <meta name="theme-color" content="#101018">
     <title>专注力训练室</title>
-    <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./styles.css?v=valorant1">
     <script src="./exercises.js" defer></script>
-    <script src="./app.js" defer></script>
+    <script src="./tactical.js" defer></script>
+    <script src="./app.js?v=valorant1" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到训练区</a>
@@ -29,17 +30,21 @@
     <main class="page-width" id="main-content">
       <section class="page-heading" aria-labelledby="page-title">
         <div>
-          <p class="page-eyebrow">视觉<span></span>记忆<span></span>反应</p>
+          <p class="page-eyebrow" id="page-eyebrow">视觉<span></span>记忆<span></span>反应</p>
           <h1 id="page-title">专注力<span>训练室</span></h1>
-          <p class="page-description">每天花六分钟，练习快速找到目标、过滤干扰和记住顺序。</p>
+          <p class="page-description" id="page-description">每天花六分钟，练习快速找到目标、过滤干扰和记住顺序。</p>
         </div>
-        <div class="overview" aria-label="训练包含六项练习，有效训练时间六分钟">
-          <div class="overview-item"><div>06</div><span>项练习</span></div>
-          <div class="overview-item"><div>06<span class="overview-decimal">:00</span></div><span>训练时长</span></div>
+        <div class="overview" id="overview" aria-label="训练包含六项练习，有效训练时间六分钟">
+          <div class="overview-item"><div id="overview-count">06</div><span>项练习</span></div>
+          <div class="overview-item"><div id="overview-time">06<span class="overview-decimal">:00</span></div><span>训练时长</span></div>
         </div>
       </section>
 
       <div class="training-view" id="training-view">
+        <div class="program-picker" id="program-picker" role="group" aria-label="选择训练计划">
+          <button type="button" class="program-choice" data-program="focus" aria-pressed="true">基础专注力</button>
+          <button type="button" class="program-choice" data-program="valorant" aria-pressed="false">瓦罗兰特专项</button>
+        </div>
         <section class="activity-panel" aria-labelledby="activity-title">
           <header class="activity-header">
             <div>
@@ -86,7 +91,7 @@
       <noscript><p class="noscript-message">请启用 JavaScript 以运行训练。</p></noscript>
 
       <footer class="site-footer">
-        <small>训练灵感来自大坝の最终兵器</small>
+        <small>基础专注力训练灵感来自大坝の最终兵器</small>
         <a href="https://www.bilibili.com/video/BV1WRsB6jEHB/" target="_blank" rel="noopener noreferrer">观看 B 站原视频</a>
       </footer>
     </main>

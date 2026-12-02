@@ -1,9 +1,15 @@
 (function () {
   'use strict';
 
-  const { drills, drillSeconds } = window.FocusExercises;
+  const { drillSeconds } = window.FocusExercises;
   const drillDuration = drillSeconds * 1000;
-  const cycleName = '完整训练';
+  const programs = {
+    focus: { drills: window.FocusExercises.drills, cycleName: '完整训练' },
+    valorant: { drills: window.TacticalTraining.drills, cycleName: '瓦罗兰特专项' },
+  };
+  const allDrills = new Map(Object.values(programs).flatMap((item) => item.drills.map((drill) => [drill.id, drill])));
+  let programId = new URLSearchParams(location.search).get('program') === 'valorant' ? 'valorant' : 'focus';
+  let { drills, cycleName } = programs[programId];
   const get = (id) => document.getElementById(id);
   const trainingView = get('training-view');
   const historyView = get('history-view');
@@ -57,8 +63,34 @@
   }
 
   function drillsFor(result) {
-    return result.results.filter((row) => row && drills.some((drill) => drill.id === row.id)
+    return result.results.filter((row) => row && allDrills.has(row.id)
       && [row.correct, row.attempts, row.elapsed].every((n) => Number.isFinite(n) && n >= 0));
+  }
+
+  function metricValues(drill, values) {
+    return (drill.metrics || []).filter(({ key }) => Number.isFinite(values?.[key]) && values[key] >= 0);
+  }
+
+  function metricSummary(row) {
+    return metricValues(allDrills.get(row.id), row.metrics)
+      .map(({ key, label, unit }) => `<small>${label} ${Math.round(row.metrics[key])} ${unit}</small>`).join('');
+  }
+
+  function nextPractice(rows) {
+    if (programId !== 'valorant') return '';
+    const attempted = rows.filter((row) => row.attempts > 0);
+    if (!attempted.length) return '';
+    const target = attempted.find((row) => row.metrics?.earlyShots > 0)
+      || attempted.reduce((lowest, row) => row.correct / row.attempts < lowest.correct / lowest.attempts ? row : lowest);
+    const notes = {
+      'tac-preaim': '下一轮先找参考线的高度，再决定准星要离转角多远。观察平均预瞄偏差有没有变小。',
+      'tac-stop': target.metrics?.earlyShots > 0
+        ? `这轮有 ${target.metrics.earlyShots} 次提前点击。下一轮先把提前点击降到 0，再看松键后的命中用时。`
+        : '下一轮继续保持先松键再点击，同时观察停稳命中用时。',
+      'tac-micro': '下一轮先看准新目标的中心，再做一次小幅修正。命中稳定后，再比较命中用时中位数。',
+    };
+    const index = drills.findIndex((drill) => drill.id === target.id);
+    return `<div class="history-row"><span><strong>下轮练习</strong><small>${notes[target.id]}</small></span><button class="text-button" type="button" data-module="${index}">单练${drills[index].title}</button></div>`;
   }
 
   function totals(result) {
@@ -100,6 +132,10 @@
   }
 
   function renderModules() {
+    get('program-picker').querySelectorAll('[data-program]').forEach((choice) => {
+      choice.setAttribute('aria-pressed', String(choice.dataset.program === programId));
+      choice.disabled = Boolean(run);
+    });
     moduleList.innerHTML = drills.map((drill, index) => {
       const active = index === selected;
       const completed = run?.results.some((row) => row.id === drill.id);
@@ -121,7 +157,14 @@
     sessionPill.textContent = '待开始';
     progress.innerHTML = `<span class="activity-clock">${timeLabel(drills.length * drillSeconds)}</span>`;
     const preview = [17, 4, 23, 6, 15, 10, 21, 8, 2, 19, 14, 12, 1, 24, 9, 3, 20, 13, 7, 25, 16, 5, 22, 11, 18];
-    content.innerHTML = `<div class="start-screen">
+    content.innerHTML = programId === 'valorant' ? `<div class="start-screen tactical-intro">
+      <div class="start-copy">
+        <h3>停稳，再点<span>。</span></h3>
+        <p>先在转角放好准星，再练横移后停稳点击，最后微调到相邻目标。推荐使用键盘和鼠标。</p>
+        ${button('开始三分钟专项', 'start-cycle', 'primary', 'id="hero-start"')}
+      </div>
+      <div class="tactical-preview" aria-hidden="true"><i class="preview-guide"></i><i class="preview-wall"></i><i class="preview-target"></i><i class="preview-crosshair"></i></div>
+    </div>` : `<div class="start-screen">
       <div class="start-copy">
         <h3>把注意力<br>放回任务上<span>。</span></h3>
         <p>依次练习六个项目，或从列表中选一项单练。</p>
@@ -129,8 +172,26 @@
       </div>
       <div class="intro-grid-wrap" aria-hidden="true"><div class="intro-grid">${preview.map((number) => `<span class="intro-cell${number === 1 ? ' is-marked' : ''}">${String(number).padStart(2, '0')}</span>`).join('')}</div></div>
     </div>`;
-    footer.innerHTML = '<p class="exercise-meta">6 项练习 <span aria-hidden="true">·</span> 训练记录保存在当前浏览器</p>';
+    footer.innerHTML = `<p class="exercise-meta">${drills.length} 项练习 <span aria-hidden="true">·</span> 训练记录保存在当前浏览器</p>`;
     renderModules();
+  }
+
+  function showProgram(id) {
+    programId = id;
+    ({ drills, cycleName } = programs[id]);
+    const tactical = id === 'valorant';
+    get('page-title').innerHTML = tactical ? '瓦罗兰特<span>专项训练</span>' : '专注力<span>训练室</span>';
+    get('page-eyebrow').innerHTML = tactical ? '预瞄<span></span>停稳<span></span>微调' : '视觉<span></span>记忆<span></span>反应';
+    get('page-description').textContent = tactical
+      ? '用三分钟练习瓦罗兰特对局里的三个动作，每项也可以单独反复练。'
+      : '每天花六分钟，练习快速找到目标、过滤干扰和记住顺序。';
+    document.title = tactical ? '瓦罗兰特专项训练 · Focus Lab' : '专注力训练室';
+    const duration = timeLabel(drills.length * drillSeconds);
+    get('overview').setAttribute('aria-label', `${drills.length} 项练习，总时长 ${drills.length * drillSeconds} 秒`);
+    get('overview-count').textContent = String(drills.length).padStart(2, '0');
+    const [minutes, seconds] = duration.split(':');
+    get('overview-time').innerHTML = `${minutes}<span class="overview-decimal">:${seconds}</span>`;
+    renderIntro();
   }
 
   function renderReady(index, focus = false) {
@@ -163,7 +224,7 @@
     const state = {
       drill, correct: 0, attempts: 0, remaining: drillDuration,
       started: performance.now(), pending: new Set(), hooks: null,
-      stepLabel: '', feedback: '请选择答案开始。', feedbackState: '',
+      stepLabel: '', feedback: programId === 'valorant' ? '按训练区的提示开始。' : '请选择答案开始。', feedbackState: '',
     };
     current = state;
     phase = 'running';
@@ -179,6 +240,9 @@
     renderModules();
     state.hooks = drill.start({
       root,
+      elapsedMs() {
+        return drillDuration - millisecondsLeft();
+      },
       canAnswer() {
         return current === state && phase === 'running' && millisecondsLeft() > 0;
       },
@@ -291,12 +355,15 @@
     phase = 'running';
     current.started = performance.now();
     for (const job of current.pending) scheduleJob(current, job);
-    current.hooks?.resume?.();
     hideExercise.hidden = true;
     content.querySelector('.exercise-mount').hidden = false;
+    current.hooks?.resume?.();
     sessionPill.textContent = '训练中';
     renderActiveFooter();
-    footer.querySelector('[data-action="toggle-pause"]').focus();
+    const focusTarget = programId === 'valorant'
+      ? content.querySelector('.exercise-mount')
+      : footer.querySelector('[data-action="toggle-pause"]');
+    focusTarget.focus({ preventScroll: true });
     updateClock();
   }
 
@@ -307,10 +374,14 @@
     clearTimeout(tickId);
     for (const job of current.pending) clearTimeout(job.id);
     current.pending.clear();
+    const values = current.hooks?.metrics?.();
+    const metrics = Object.fromEntries(metricValues(drill, values).map(({ key }) => [key, values[key]]));
     current.hooks?.dispose?.();
     current = null;
     progress.classList.remove('is-low');
-    run.results.push({ id: drill.id, attempts, correct, elapsed, status });
+    const row = { id: drill.id, attempts, correct, elapsed, status };
+    if (Object.keys(metrics).length) row.metrics = metrics;
+    run.results.push(row);
     if (status === 'stopped' || run.step === run.queue.length - 1) {
       finalizeRun();
       return;
@@ -329,7 +400,7 @@
   }
 
   function finalizeRun() {
-    const result = { date: Date.now(), mode: run.mode, results: run.results };
+    const result = { date: Date.now(), mode: run.mode, program: programId, results: run.results };
     run = null;
     lastResult = result;
     saveResult(result);
@@ -342,17 +413,17 @@
     sessionPill.textContent = completed ? '已完成' : '已结束';
     progress.innerHTML = `<span class="activity-clock">${timeLabel(sum.elapsed)}</span>`;
     const rows = drillsFor(result).map((row) => {
-      const name = drills.find((drill) => drill.id === row.id).title;
+      const name = allDrills.get(row.id).title;
       const status = { stopped: '提前结束', timeout: '时间到', finished: '完成' }[row.status] || '';
-      return `<li class="history-row"><span><strong>${name}</strong><small>${status} · ${timeLabel(row.elapsed)}</small></span><span>${row.correct} / ${row.attempts}</span></li>`;
+      return `<li class="history-row"><span><strong>${name}</strong><small>${status} · ${timeLabel(row.elapsed)}</small>${metricSummary(row)}</span><span>${row.correct} / ${row.attempts}</span></li>`;
     }).join('');
     content.innerHTML = `<div class="result-screen"><div class="stat-row">
-      <div class="stat-card"><span>已练项目</span><strong>${sum.completed} / ${result.mode === 'cycle' ? drills.length : 1}</strong></div>
+      <div class="stat-card"><span>已完成项目</span><strong>${sum.completed} / ${result.mode === 'cycle' ? drills.length : 1}</strong></div>
       <div class="stat-card"><span>正确率</span><strong>${accuracy(sum.correct, sum.attempts)}</strong></div>
       <div class="stat-card"><span>有效训练时间</span><strong>${timeLabel(sum.elapsed)}</strong></div>
-    </div><ul class="history-list">${rows}</ul></div>`;
+    </div><ul class="history-list">${rows}</ul>${nextPractice(drillsFor(result))}</div>`;
     footer.innerHTML = `<div class="active-footer"><p class="exercise-meta">${persistent ? '本轮结果已保存在当前浏览器' : '浏览器未允许长期保存，本轮记录仅在当前页面可用'}</p>
-      <div class="button-row">${button('再练一次', 'retry')}${button('训练记录', 'history', 'secondary')}</div></div>`;
+      <div class="button-row">${button('再练一次', 'retry')}${button('训练记录', 'history', 'secondary')}${button('返回训练首页', 'home', 'text')}</div></div>`;
     renderModules();
     footer.querySelector('button').focus();
   }
@@ -365,10 +436,11 @@
     const entries = history.map((item) => {
       const sum = totals(item);
       const detail = drillsFor(item).map((row) => {
-        const drill = drills.find((match) => match.id === row.id);
-        return `<li class="history-row"><span>${drill.title}</span><span>${row.correct} / ${row.attempts} · ${timeLabel(row.elapsed)}</span></li>`;
+        const drill = allDrills.get(row.id);
+        return `<li class="history-row"><span>${drill.title}${metricSummary(row)}</span><span>${row.correct} / ${row.attempts} · ${timeLabel(row.elapsed)}</span></li>`;
       }).join('');
-      const name = item.mode === 'cycle' ? cycleName : drills.find((drill) => drill.id === drillsFor(item)[0]?.id)?.title || '单项练习';
+      const cycle = item.program === 'valorant' ? programs.valorant : programs.focus;
+      const name = item.mode === 'cycle' ? cycle.cycleName : allDrills.get(drillsFor(item)[0]?.id)?.title || '单项练习';
       return `<details class="history-entry"><summary class="history-row"><span><strong>${name}</strong><small>${clock.format(item.date)}</small></span><span>${accuracy(sum.correct, sum.attempts)} · ${timeLabel(sum.elapsed)}</span></summary><ul class="history-list">${detail}</ul></details>`;
     }).join('');
     historyContent.innerHTML = `<div class="history-list">${entries}</div>`;
@@ -387,6 +459,15 @@
   };
 
   document.addEventListener('click', (event) => {
+    const choice = event.target.closest('[data-program]');
+    if (choice && !run && choice.dataset.program !== programId) {
+      showProgram(choice.dataset.program);
+      const url = new URL(location.href);
+      if (programId === 'valorant') url.searchParams.set('program', programId);
+      else url.searchParams.delete('program');
+      if (location.protocol !== 'file:') window.history.replaceState(null, '', url);
+      return;
+    }
     const module = event.target.closest('[data-module]');
     if (module && !run) {
       renderReady(Number(module.dataset.module), true);
@@ -407,5 +488,5 @@
     }
   });
   setView('training');
-  renderIntro();
+  showProgram(programId);
 })();
