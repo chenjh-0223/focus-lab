@@ -11,6 +11,7 @@
   let programId = new URLSearchParams(location.search).get('program') === 'valorant' ? 'valorant' : 'focus';
   let { drills, cycleName } = programs[programId];
   const get = (id) => document.getElementById(id);
+  const sound = window.FocusSound.create(get('sound-toggle'));
   const trainingView = get('training-view');
   const historyView = get('history-view');
   const moduleList = get('module-list');
@@ -219,6 +220,7 @@
   }
 
   function startDrill() {
+    sound.activate();
     selected = run.queue[run.step];
     const drill = drills[selected];
     const state = {
@@ -251,6 +253,7 @@
         state.attempts++;
         if (correct) state.correct++;
         updateFeedback();
+        sound.play(correct ? 'correct' : 'wrong');
       },
       feedback(message, feedbackState = '') {
         if (current !== state) return;
@@ -352,6 +355,7 @@
 
   function resume() {
     if (phase !== 'paused') return;
+    sound.activate();
     phase = 'running';
     current.started = performance.now();
     for (const job of current.pending) scheduleJob(current, job);
@@ -382,6 +386,7 @@
     const row = { id: drill.id, attempts, correct, elapsed, status };
     if (Object.keys(metrics).length) row.metrics = metrics;
     run.results.push(row);
+    if (status === 'timeout') sound.play('timeout');
     if (status === 'stopped' || run.step === run.queue.length - 1) {
       finalizeRun();
       return;

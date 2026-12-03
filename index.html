@@ -6,10 +6,11 @@
     <meta name="description" content="在线练习瓦罗兰特预瞄、停稳首发与微调，也可选择视觉搜索与专注力训练。">
     <meta name="theme-color" content="#101018">
     <title>专注力训练室</title>
-    <link rel="stylesheet" href="./styles.css?v=valorant1">
+    <link rel="stylesheet" href="./styles.css?v=sound1">
     <script src="./exercises.js?v=motion2" defer></script>
     <script src="./tactical.js" defer></script>
-    <script src="./app.js?v=valorant1" defer></script>
+    <script src="./sound.js" defer></script>
+    <script src="./app.js?v=sound1" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到训练区</a>
@@ -23,7 +24,12 @@
           <button class="nav-button is-active" type="button" id="nav-training" aria-pressed="true">训练</button>
           <button class="nav-button" type="button" id="nav-history" aria-pressed="false">训练记录</button>
         </nav>
-        <span class="session-pill" id="session-pill">待开始</span>
+        <div class="header-actions">
+          <button class="sound-toggle" type="button" id="sound-toggle" aria-label="声音反馈" aria-pressed="true" hidden>
+            <span class="sound-indicator" aria-hidden="true"></span>声音
+          </button>
+          <span class="session-pill" id="session-pill">待开始</span>
+        </div>
       </div>
     </header>
 
