@@ -415,7 +415,7 @@
     function playMotion() {
       if (replay.disabled) return;
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const canAnimate = !reduced && typeof word.animate === 'function';
+      const canAnimate = typeof word.animate === 'function';
       replay.disabled = true;
       options.forEach((option) => option.setAttribute('aria-disabled', 'true'));
       animation?.cancel();
@@ -429,7 +429,7 @@
         ], { duration: 1600, iterations: Infinity, easing: 'linear' });
       } else {
         context.wait(() => {
-          if (!canAnimate) {
+          if (reduced || !canAnimate) {
             word.style.transform = behavior.transform;
             return;
           }
