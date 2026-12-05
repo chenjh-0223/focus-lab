@@ -23,6 +23,9 @@
   const footer = get('activity-footer');
   const sessionPill = get('session-pill');
   const historyContent = get('history-content');
+  const countdownInput = get('countdown-seconds');
+  const countdownMax = Number(countdownInput.max);
+  const countdownKey = 'focus-lab.countdown.v1';
   const historyKey = 'focus-lab.history.v1';
   const clock = new Intl.DateTimeFormat('zh-CN', {
     month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false,
@@ -32,12 +35,37 @@
   let selected = -1;
   let phase = 'ready';
   let run = null;
+  let countdown = null;
+  let countdownSeconds = readCountdownSeconds();
   let current = null;
   let lastResult = null;
   let history = readHistory();
   let tickId = 0;
   let hideExercise = null;
   let persistent = true;
+
+  function readCountdownSeconds() {
+    try {
+      const saved = localStorage.getItem(countdownKey);
+      const seconds = Number(saved);
+      if (saved && Number.isInteger(seconds) && seconds >= 0 && seconds <= countdownMax) return seconds;
+    } catch {
+      // The default is available even when storage is restricted.
+    }
+    return Number(countdownInput.defaultValue);
+  }
+
+  function saveCountdownSeconds() {
+    if (Number.isFinite(countdownInput.valueAsNumber)) {
+      countdownSeconds = Math.max(0, Math.min(countdownMax, Math.round(countdownInput.valueAsNumber)));
+      try {
+        localStorage.setItem(countdownKey, String(countdownSeconds));
+      } catch {
+        // The setting still applies on this page.
+      }
+    }
+    countdownInput.value = String(countdownSeconds);
+  }
 
   function safeRecord(record) {
     return record && Number.isFinite(record.date) && Math.abs(record.date) <= 8640000000000000
@@ -118,7 +146,7 @@
   }
 
   function setView(next) {
-    if (next === 'history' && phase === 'running') pause();
+    if (next === 'history') pause();
     view = next;
     trainingView.hidden = next !== 'training';
     historyView.hidden = next !== 'history';
@@ -188,7 +216,7 @@
       : '每天花六分钟，练习快速找到目标、过滤干扰和记住顺序。';
     document.title = tactical ? '瓦罗兰特专项训练 · Focus Lab' : '专注力训练室';
     const duration = timeLabel(drills.length * drillSeconds);
-    get('overview').setAttribute('aria-label', `${drills.length} 项练习，总时长 ${drills.length * drillSeconds} 秒`);
+    get('overview').setAttribute('aria-label', `${drills.length} 项练习，有效训练时间 ${drills.length * drillSeconds} 秒`);
     get('overview-count').textContent = String(drills.length).padStart(2, '0');
     const [minutes, seconds] = duration.split(':');
     get('overview-time').innerHTML = `${minutes}<span class="overview-decimal">:${seconds}</span>`;
@@ -216,12 +244,60 @@
 
   function startRun(mode) {
     run = { mode, queue: mode === 'cycle' ? drills.map((_drill, index) => index) : [selected], step: 0, results: [] };
-    startDrill();
+    prepareDrill();
+  }
+
+  function prepareDrill() {
+    sound.activate();
+    selected = run.queue[run.step];
+    const drill = drills[selected];
+    title.textContent = drill.title;
+    kicker.textContent = run.mode === 'cycle' ? `${cycleName} · ${run.step + 1} / ${run.queue.length}` : '单项练习';
+    description.textContent = drill.description;
+    renderModules();
+
+    if (countdownSeconds === 0) {
+      startDrill();
+      return;
+    }
+
+    const remaining = countdownSeconds * 1000;
+    countdown = { remaining, deadline: performance.now() + remaining };
+    phase = 'countdown';
+    sessionPill.textContent = '准备中';
+    progress.innerHTML = `<span class="activity-clock">${timeLabel(drillSeconds)}</span>`;
+    content.innerHTML = `<div class="exercise-layout countdown-screen" tabindex="-1">
+      <h3 class="countdown-heading">准备开始</h3>
+      <p class="countdown-number" role="timer" aria-live="polite" aria-atomic="true">${countdownSeconds}</p>
+    </div>`;
+    renderCountdownFooter();
+    content.querySelector('.countdown-screen').focus({ preventScroll: true });
+    updateCountdown();
+  }
+
+  function updateCountdown() {
+    const remaining = countdown.deadline - performance.now();
+    if (remaining <= 0) {
+      countdown = null;
+      startDrill();
+      return;
+    }
+    const seconds = Math.ceil(remaining / 1000);
+    const number = content.querySelector('.countdown-number');
+    if (number.textContent !== String(seconds)) number.textContent = String(seconds);
+    tickId = setTimeout(updateCountdown, Math.ceil(remaining - (seconds - 1) * 1000));
+  }
+
+  function renderCountdownFooter(focus = false) {
+    const paused = countdown.deadline === null;
+    const stopLabel = run.results.length ? '结束训练' : '取消开始';
+    footer.innerHTML = `<div class="button-row">
+      ${button(paused ? '继续' : '暂停', 'toggle-pause', 'secondary')}${button(stopLabel, 'stop', 'text')}
+    </div>`;
+    if (focus) footer.querySelector('[data-action="toggle-pause"]').focus();
   }
 
   function startDrill() {
-    sound.activate();
-    selected = run.queue[run.step];
     const drill = drills[selected];
     const state = {
       drill, correct: 0, attempts: 0, remaining: drillDuration,
@@ -230,16 +306,12 @@
     };
     current = state;
     phase = 'running';
-    title.textContent = drill.title;
-    kicker.textContent = run.mode === 'cycle' ? `${cycleName} · ${run.step + 1} / ${run.queue.length}` : '单项练习';
-    description.textContent = drill.description;
     sessionPill.textContent = '训练中';
     progress.innerHTML = '<span class="activity-clock"></span><span class="timer-track" aria-hidden="true"><span class="timer-fill"></span></span>';
     content.innerHTML = '<div class="exercise-mount" tabindex="-1"></div><div class="pause-screen exercise-layout" hidden><h3>训练已暂停</h3><p>准备好后，从当前题目继续。</p></div>';
     hideExercise = content.querySelector('.pause-screen');
     const root = content.querySelector('.exercise-mount');
     renderActiveFooter();
-    renderModules();
     state.hooks = drill.start({
       root,
       elapsedMs() {
@@ -331,6 +403,17 @@
   }
 
   function pause(focus = false) {
+    if (countdown) {
+      if (countdown.deadline === null) return;
+      clearTimeout(tickId);
+      countdown.remaining = Math.max(0, countdown.deadline - performance.now());
+      countdown.deadline = null;
+      sessionPill.textContent = '已暂停';
+      content.querySelector('.countdown-heading').textContent = '倒计时已暂停';
+      content.querySelector('.countdown-number').textContent = String(Math.ceil(countdown.remaining / 1000));
+      renderCountdownFooter(focus);
+      return;
+    }
     if (phase !== 'running') return;
     const remaining = millisecondsLeft();
     if (remaining === 0) {
@@ -354,6 +437,15 @@
   }
 
   function resume() {
+    if (countdown) {
+      sound.activate();
+      countdown.deadline = performance.now() + countdown.remaining;
+      sessionPill.textContent = '准备中';
+      content.querySelector('.countdown-heading').textContent = '准备开始';
+      renderCountdownFooter(true);
+      updateCountdown();
+      return;
+    }
     if (phase !== 'paused') return;
     sound.activate();
     phase = 'running';
@@ -369,6 +461,33 @@
       : footer.querySelector('[data-action="toggle-pause"]');
     focusTarget.focus({ preventScroll: true });
     updateClock();
+  }
+
+  function togglePause() {
+    if (phase === 'running' || (countdown && countdown.deadline !== null)) pause(true);
+    else resume();
+  }
+
+  function stop() {
+    if (current) {
+      finalizeDrill('stopped');
+      return;
+    }
+    if (countdown) {
+      clearTimeout(tickId);
+      countdown = null;
+      if (!run.results.length) {
+        const { mode } = run;
+        run = null;
+        if (mode === 'single') renderReady(selected, true);
+        else {
+          renderIntro();
+          get('hero-start').focus();
+        }
+        return;
+      }
+    }
+    finalizeRun();
   }
 
   function finalizeDrill(status) {
@@ -457,9 +576,9 @@
     history: () => setView('history'),
     'start-cycle': () => startRun('cycle'),
     'start-single': () => startRun('single'),
-    'toggle-pause': () => phase === 'running' ? pause(true) : resume(),
-    stop: () => current ? finalizeDrill('stopped') : finalizeRun(),
-    next: () => { run.step++; startDrill(); },
+    'toggle-pause': togglePause,
+    stop,
+    next: () => { run.step++; prepareDrill(); },
     retry: () => startRun(lastResult.mode),
   };
 
@@ -483,6 +602,8 @@
   });
   get('nav-training').addEventListener('click', () => setView('training'));
   get('nav-history').addEventListener('click', () => setView('history'));
+  countdownInput.value = String(countdownSeconds);
+  countdownInput.addEventListener('change', saveCountdownSeconds);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
