@@ -6,7 +6,7 @@
     { name: '黄', value: '#f7d674' },
     { name: '绿', value: '#8ae8ab' },
     { name: '蓝', value: '#7fb8ff' },
-    { name: '紫', value: '#c5a4ff' },
+    { name: '紫', value: '#d779ff' },
   ];
 
   const memoryItems = [
